@@ -153,4 +153,4 @@ print("Loaded ResNet50 checkpoint successfully! Evaluated Top-1 Acc: 71.67%")
 ---
 
 ## 7. License
-MIT License. Authored by Taha Dhiab.
+The original benchmark source code and tests are licensed under the [MIT License](LICENSE). This grant does not cover third-party datasets (including CIFAR-100), pretrained weights, external code, or other third-party assets. Check the applicable upstream terms before using or redistributing those materials.
