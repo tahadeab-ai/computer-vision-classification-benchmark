@@ -1,12 +1,11 @@
 # Computer Vision Classification Benchmark
 
-[![GitHub Release](https://img.shields.io/github/v/release/tahadeab-ai/computer-vision-classification-benchmark?logo=github)](https://github.com/tahadeab-ai/computer-vision-classification-benchmark/releases/tag/v1.0.0)
+[![GitHub Release](https://img.shields.io/github/v/release/tahadeab-ai/computer-vision-classification-benchmark?logo=github)](https://github.com/tahadeab-ai/computer-vision-classification-benchmark/releases/latest)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C.svg?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![Torchvision](https://img.shields.io/badge/Torchvision-0.15+-EE4C2C.svg?logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![CIFAR-100](https://img.shields.io/badge/Dataset-CIFAR--100-success.svg)](https://www.cs.toronto.edu/~kriz/cifar.html)
+[![CIFAR-100](https://img.shields.io/badge/Dataset-CIFAR--100-success.svg)](https://cave.cs.toronto.edu/kriz/cifar.html)
 
-A professional, modular, and reproducible Computer Vision classification benchmark comparing scratch CNNs, classical transfer learning backbones, modern lightweight architectures, and Vision Transformers on the **CIFAR-100** dataset.
+A computer vision classification benchmark comparing scratch CNNs, classical transfer learning backbones, modern lightweight architectures, and Vision Transformers on the **CIFAR-100** dataset.
 
 ---
 
@@ -69,7 +68,7 @@ computer-vision-classification-benchmark/
 ## 4. Setup and Remote Colab Execution
 
 ### Remote Google Colab Workflow (Colab MCP)
-Because deep learning training on CIFAR-100 across 6 architectures requires GPU acceleration, all execution is strictly offloaded to Google Colab.
+The recorded training and profiling used Google Colab. The CPU smoke test and unit tests do not require that GPU runtime.
 
 1. **Clone and Install in Colab**:
 ```bash
@@ -94,7 +93,7 @@ Because deep learning training on CIFAR-100 across 6 architectures requires GPU 
 
 ## 5. Benchmark Results & Trade-Off Analysis
 
-*(Empirically benchmarked on Google Colab hosted runtime with NVIDIA Tesla T4 15GB GPU, PyTorch 2.11+cu130, and CUDA 13.0 on CIFAR-100 test dataset)*
+These historical CIFAR-100 test results are recorded in the [benchmark CSV](reports/tables/benchmark_summary.csv) and [JSON](reports/tables/benchmark_summary.json). The reported runtime was Google Colab on an NVIDIA Tesla T4 (PyTorch 2.11+cu130, CUDA 13.0). The latency, throughput, and peak GPU memory figures describe that run, not device measurements.
 
 | Architecture | Paradigm | Top-1 Acc (%) | Top-5 Acc (%) | Macro F1 | Total Params | Trainable Params | Mean Latency (ms) | Throughput (img/s) | Peak VRAM (MB) | Pretrained Weights (v1.0.0) |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -110,7 +109,7 @@ Because deep learning training on CIFAR-100 across 6 architectures requires GPU 
 
 ### Loading Published Weights
 
-All official model checkpoints are hosted on the [GitHub v1.0.0 Release](https://github.com/tahadeab-ai/computer-vision-classification-benchmark/releases/tag/v1.0.0).
+The [v1.0.0 release](https://github.com/tahadeab-ai/computer-vision-classification-benchmark/releases/tag/v1.0.0) lists the published checkpoints and a [SHA-256 manifest](https://github.com/tahadeab-ai/computer-vision-classification-benchmark/releases/download/v1.0.0/manifest.json). The example loads a checkpoint; it does not evaluate accuracy.
 
 ```python
 import torch
@@ -125,24 +124,17 @@ checkpoint = torch.hub.load_state_dict_from_url(checkpoint_url, map_location="cp
 model.load_state_dict(checkpoint["model_state_dict"])
 model.eval()
 
-print("Loaded ResNet50 checkpoint successfully! Evaluated Top-1 Acc: 71.67%")
+print("Loaded ResNet50 checkpoint successfully.")
 ```
 
 ---
 
-### Empirical Research Findings
+### Observed trade-offs
 
-1. **Classification Performance Ceiling**:
-   * **Vision Transformer (ViT-B/16)** achieves the highest classification performance (**80.31% Top-1**, **96.45% Top-5**, **0.8023 Macro F1**). Self-attention over 16x16 patch embeddings captures rich global semantic contexts that transfer with exceptional fidelity to CIFAR-100.
-2. **Inference Latency & Edge Suitability**:
-   * **Custom CNN** delivers the lowest latency (**2.31 ms**, 432.9 fps) due to 32x32 native processing and compact channel dimensions.
-   * Among 224x224 backbones, **MobileNetV2** demonstrates premier efficiency (**5.15 ms**, 194.3 fps, 38.4 MB VRAM), making it the optimal candidate for constrained edge deployment.
-3. **Transfer Learning vs. Training From Scratch**:
-   * Training from scratch on 100 classes with 500 samples/class reaches 36.88% in early epochs due to data scarcity. Transfer learning from ImageNet provides an immediate leap of **+10.07% to +43.43%**, showing that low-level and mid-level feature representations are highly reusable.
-4. **Feature Extraction vs. End-to-End Fine-Tuning**:
-   * Fine-tuning ResNet50 with differential learning rates (`backbone_lr = 1e-5`, `head_lr = 1e-4`) boosted Top-1 accuracy from **60.25% to 71.67%** (+11.42% absolute gain), unlocking domain adaptation in deep residual representations at the cost of higher training memory footprint (475.5 MB vs 120.8 MB).
-5. **Parameter Efficiency**:
-   * **VGG16** consumes 134.7M parameters but achieves only 54.46% Top-1 accuracy, requiring 562.5 MB VRAM. In contrast, **EfficientNet-B0** achieves superior accuracy (55.17%) with **32.5x fewer parameters** (4.1M) and **3x lower latency** (8.05 ms vs 16.83 ms).
+- ViT-B/16 had the highest recorded Top-1 accuracy (80.31%); the scratch CNN had the lowest recorded mean latency (2.31 ms), using 32x32 inputs rather than 224x224.
+- MobileNetV2 had the lowest recorded latency of the 224x224 models (5.15 ms). This is not a mobile-device test.
+- Fine-tuning ResNet50 increased Top-1 accuracy from 60.25% to 71.67% (+11.42 percentage points). The peak GPU memory figures describe evaluation, not training.
+- EfficientNet-B0 recorded 55.17% Top-1 accuracy versus VGG16's 54.46%, with lower mean latency (8.05 vs 16.83 ms).
 
 ---
 
@@ -152,5 +144,6 @@ print("Loaded ResNet50 checkpoint successfully! Evaluated Top-1 Acc: 71.67%")
 
 ---
 
-## 7. License
-MIT License. Authored by Taha Dhiab.
+## 7. Source and artifact terms
+
+Authored by Taha Dhiab. This branch does not include a repository license file. Check the dataset and pretrained backbone terms separately before reusing or redistributing data or checkpoints.
