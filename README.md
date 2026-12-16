@@ -133,7 +133,7 @@ print("Loaded ResNet50 checkpoint successfully.")
 
 - ViT-B/16 had the highest recorded Top-1 accuracy (80.31%); the scratch CNN had the lowest recorded mean latency (2.31 ms), using 32x32 inputs rather than 224x224.
 - MobileNetV2 had the lowest recorded latency of the 224x224 models (5.15 ms). This is not a mobile-device test.
-- Fine-tuning ResNet50 increased Top-1 accuracy from 60.25% to 71.67% (+11.42 percentage points). The peak GPU memory figures describe evaluation, not training.
+- Fine-tuning ResNet50 increased Top-1 accuracy from 60.25% to 71.67% (+11.42 percentage points). Peak GPU memory is the maximum allocated during post-training profiling. It may include retained training allocations and is not a standalone inference memory requirement.
 - EfficientNet-B0 recorded 55.17% Top-1 accuracy versus VGG16's 54.46%, with lower mean latency (8.05 vs 16.83 ms).
 
 ---
