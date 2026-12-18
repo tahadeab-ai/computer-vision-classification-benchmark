@@ -47,7 +47,7 @@ class Checkpointer:
         if not os.path.exists(filepath):
             raise FileNotFoundError(f"Checkpoint not found at: {filepath}")
 
-        checkpoint = torch.load(filepath, map_location="cpu")
+        checkpoint = torch.load(filepath, map_location="cpu", weights_only=True)
         model.load_state_dict(checkpoint["model_state_dict"])
 
         if optimizer is not None and "optimizer_state_dict" in checkpoint:
