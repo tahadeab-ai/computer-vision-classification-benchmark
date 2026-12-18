@@ -1,17 +1,34 @@
 import os
+from pathlib import Path
 import tarfile
-import urllib.request
 from typing import Any, Callable, Dict, List, Optional
 import numpy as np
 from PIL import Image
 import torch
 from torchvision.datasets import CIFAR100
 
-CIFAR100_FAST_MIRROR = "https://huggingface.co/datasets/nakroy/cifar100-python/resolve/main/cifar-100-python.tar.gz"
+
+def safe_extract_tar(archive_path: str, dest_dir: str) -> None:
+    """Safely extract a tar.gz archive, preventing Tar Slip and link attacks."""
+    dest_resolved = Path(dest_dir).resolve()
+    with tarfile.open(archive_path, "r:gz") as tar:
+        members = tar.getmembers()
+        for member in members:
+            if member.issym() or member.islnk():
+                raise ValueError(f"Refusing to extract link member: {member.name}")
+            if not (member.isreg() or member.isdir()):
+                raise ValueError(f"Refusing to extract special member: {member.name}")
+            member_path = Path(member.name)
+            if member_path.is_absolute() or ".." in member_path.parts:
+                raise ValueError(f"Unsafe tar member path: {member.name}")
+            target_resolved = (dest_resolved / member_path).resolve()
+            if not target_resolved.is_relative_to(dest_resolved):
+                raise ValueError(f"Tar member escapes destination: {member.name}")
+        tar.extractall(path=dest_resolved, members=members)
 
 
 def ensure_cifar100_downloaded(data_dir: str = "./data") -> None:
-    """Download CIFAR-100 from high-speed mirror if not present or incomplete."""
+    """Download CIFAR-100 via official torchvision dataset with checksum verification."""
     os.makedirs(data_dir, exist_ok=True)
     extracted_dir = os.path.join(data_dir, "cifar-100-python")
     train_file = os.path.join(extracted_dir, "train")
@@ -20,18 +37,8 @@ def ensure_cifar100_downloaded(data_dir: str = "./data") -> None:
     if os.path.exists(train_file) and os.path.exists(test_file):
         return
 
-    archive_path = os.path.join(data_dir, "cifar-100-python.tar.gz")
-    if not os.path.exists(archive_path) or os.path.getsize(archive_path) < 100 * 1024 * 1024:
-        print(f"[Dataset] Downloading CIFAR-100 archive from high-speed CDN: {CIFAR100_FAST_MIRROR}")
-        opener = urllib.request.build_opener()
-        opener.addheaders = [("User-Agent", "Mozilla/5.0")]
-        urllib.request.install_opener(opener)
-        urllib.request.urlretrieve(CIFAR100_FAST_MIRROR, archive_path)
-
-    print(f"[Dataset] Extracting CIFAR-100 archive...")
-    with tarfile.open(archive_path, "r:gz") as tar:
-        tar.extractall(path=data_dir)
-    print(f"[Dataset] CIFAR-100 successfully extracted to {extracted_dir}")
+    CIFAR100(root=data_dir, train=True, download=True)
+    print(f"[Dataset] CIFAR-100 successfully downloaded and verified in {extracted_dir}")
 
 CIFAR100_FINE_CLASSES: List[str] = [
     "apple", "aquarium_fish", "baby", "bear", "beaver", "bed", "bee", "beetle",
